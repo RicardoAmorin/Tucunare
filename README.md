@@ -20,6 +20,20 @@ O **Tucunare** é uma aplicação acadêmica para organizar inscrições em ofic
 
 O projeto utiliza uma arquitetura separada em **frontend** e **backend**: a interface é construída com Next.js e TypeScript, enquanto a API REST utiliza Node.js, Express e SQLite.
 
+
+## 👥 Equipe do projeto
+
+O projeto foi desenvolvido pelos seguintes integrantes:
+
+- Ricardo Amorin Machado Júnior
+- Agnaldo Santos Silva Júnior
+- Artur Oliveira Ximenes de Almeida
+- Carlos Vitor Camara Gomes
+- Christyanns Juan Lima de Oliveira
+- Giovanna Secundo Penso
+- Guilherme Cavalcante Bandeira
+- Vinícius de Oliveira Mateus
+
 ## 🖥️ Prévia da aplicação
 
 ![Tela do sistema de inscrições em oficinas](docs/images/preview-oficinas.webp)
