@@ -1,0 +1,30 @@
+# Dependências
+node_modules/
+**/node_modules/
+
+# Next.js
+.next/
+**/.next/
+
+# Saída de compilação
+backend/dist/
+frontend/out/
+
+# Banco SQLite e arquivos auxiliares
+backend/data/
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*-shm
+*-wal
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Sistema operacional e editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

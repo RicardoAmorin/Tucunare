@@ -1,0 +1,18 @@
+{
+  "name": "inscricoes-oficinas",
+  "version": "2.0.0",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -n API,WEB \"npm run dev --workspace @oficinas/backend\" \"npm run dev --workspace @oficinas/frontend\"",
+    "build": "npm run build --workspace @oficinas/backend && npm run build --workspace @oficinas/frontend",
+    "start:api": "npm run start --workspace @oficinas/backend",
+    "start:web": "npm run start --workspace @oficinas/frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
