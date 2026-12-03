@@ -27,15 +27,17 @@ async function api<T>(url: string, options: RequestInit = {}): Promise<T> {
     ...options,
     headers: {
       "Content-Type": "application/json",
-      ...options.headers
+      ...options.headers,
     },
-    cache: "no-store"
+    cache: "no-store",
   });
 
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error((data as ApiError).erro ?? "Não foi possível concluir a operação.");
+    throw new Error(
+      (data as ApiError).erro ?? "Não foi possível concluir a operação.",
+    );
   }
 
   return data as T;
@@ -57,7 +59,8 @@ export default function Home() {
   const [carregando, setCarregando] = useState(true);
   const [enviando, setEnviando] = useState(false);
 
-  const oficinaAtual = oficinas.find((oficina) => oficina.id === oficinaId) ?? null;
+  const oficinaAtual =
+    oficinas.find((oficina) => oficina.id === oficinaId) ?? null;
 
   const carregarInscricoes = useCallback(async (id: number) => {
     const dados = await api<Inscricao[]>(`/api/oficinas/${id}/inscricoes`);
@@ -70,14 +73,20 @@ export default function Home() {
     return dados;
   }, []);
 
-  const atualizarTudo = useCallback(async (idSelecionado = oficinaId) => {
-    const dados = await carregarOficinas();
-    if (idSelecionado !== null && dados.some((oficina) => oficina.id === idSelecionado)) {
-      await carregarInscricoes(idSelecionado);
-    } else {
-      setInscricoes([]);
-    }
-  }, [carregarInscricoes, carregarOficinas, oficinaId]);
+  const atualizarTudo = useCallback(
+    async (idSelecionado = oficinaId) => {
+      const dados = await carregarOficinas();
+      if (
+        idSelecionado !== null &&
+        dados.some((oficina) => oficina.id === idSelecionado)
+      ) {
+        await carregarInscricoes(idSelecionado);
+      } else {
+        setInscricoes([]);
+      }
+    },
+    [carregarInscricoes, carregarOficinas, oficinaId],
+  );
 
   useEffect(() => {
     let ativo = true;
@@ -90,12 +99,18 @@ export default function Home() {
 
         if (dados.length > 0) {
           setOficinaId(dados[0].id);
-          const lista = await api<Inscricao[]>(`/api/oficinas/${dados[0].id}/inscricoes`);
+          const lista = await api<Inscricao[]>(
+            `/api/oficinas/${dados[0].id}/inscricoes`,
+          );
           if (ativo) setInscricoes(lista);
         }
       } catch (error) {
         if (ativo) {
-          setMensagem(error instanceof Error ? error.message : "Erro ao carregar oficinas.");
+          setMensagem(
+            error instanceof Error
+              ? error.message
+              : "Erro ao carregar oficinas.",
+          );
           setTipoMensagem("erro");
         }
       } finally {
@@ -104,7 +119,9 @@ export default function Home() {
     }
 
     void inicializar();
-    return () => { ativo = false; };
+    return () => {
+      ativo = false;
+    };
   }, []);
 
   async function selecionarOficina(id: number) {
@@ -115,7 +132,9 @@ export default function Home() {
       await carregarInscricoes(id);
     } catch (error) {
       setInscricoes([]);
-      setMensagem(error instanceof Error ? error.message : "Erro ao carregar inscrições.");
+      setMensagem(
+        error instanceof Error ? error.message : "Erro ao carregar inscrições.",
+      );
       setTipoMensagem("erro");
     }
   }
@@ -137,8 +156,8 @@ export default function Home() {
         `/api/oficinas/${oficinaAtual.id}/inscricoes`,
         {
           method: "POST",
-          body: JSON.stringify({ nome, matricula })
-        }
+          body: JSON.stringify({ nome, matricula }),
+        },
       );
 
       setMensagem(resultado.mensagem);
@@ -147,7 +166,9 @@ export default function Home() {
       setMatricula("");
       await atualizarTudo(oficinaAtual.id);
     } catch (error) {
-      setMensagem(error instanceof Error ? error.message : "Erro ao realizar inscrição.");
+      setMensagem(
+        error instanceof Error ? error.message : "Erro ao realizar inscrição.",
+      );
       setTipoMensagem("erro");
       await atualizarTudo(oficinaAtual.id).catch(() => undefined);
     } finally {
@@ -156,18 +177,25 @@ export default function Home() {
   }
 
   async function cancelarInscricao(id: number) {
-    const confirmar = window.confirm("Deseja realmente cancelar esta inscrição?");
+    const confirmar = window.confirm(
+      "Deseja realmente cancelar esta inscrição?",
+    );
     if (!confirmar) return;
 
     try {
-      const resultado = await api<{ mensagem: string }>(`/api/inscricoes/${id}`, {
-        method: "DELETE"
-      });
+      const resultado = await api<{ mensagem: string }>(
+        `/api/inscricoes/${id}`,
+        {
+          method: "DELETE",
+        },
+      );
       setMensagem(resultado.mensagem);
       setTipoMensagem("sucesso");
       await atualizarTudo(oficinaId);
     } catch (error) {
-      setMensagem(error instanceof Error ? error.message : "Erro ao cancelar inscrição.");
+      setMensagem(
+        error instanceof Error ? error.message : "Erro ao cancelar inscrição.",
+      );
       setTipoMensagem("erro");
     }
   }
@@ -175,8 +203,12 @@ export default function Home() {
   async function atualizar() {
     try {
       await atualizarTudo(oficinaId);
+      setMensagem("Dados atualizados com sucesso!");
+      setTipoMensagem("sucesso");
     } catch (error) {
-      setMensagem(error instanceof Error ? error.message : "Erro ao atualizar os dados.");
+      setMensagem(
+        error instanceof Error ? error.message : "Erro ao atualizar os dados.",
+      );
       setTipoMensagem("erro");
     }
   }
@@ -188,8 +220,8 @@ export default function Home() {
           <p className="identificacao">GRUPO 05 · TUCUNARÉ</p>
           <h1>Inscrições em oficinas</h1>
           <p className="descricao">
-            A semana acadêmica oferece oficinas com vagas limitadas. Faça sua inscrição
-            e acompanhe a disponibilidade de vagas.
+            A semana acadêmica oferece oficinas com vagas limitadas. Faça sua
+            inscrição e acompanhe a disponibilidade de vagas.
           </p>
         </div>
       </header>
@@ -201,7 +233,11 @@ export default function Home() {
               <h2>Oficinas disponíveis</h2>
               <p>Selecione uma oficina para visualizar os inscritos.</p>
             </div>
-            <button className="botao botao-secundario" type="button" onClick={atualizar}>
+            <button
+              className="botao botao-secundario"
+              type="button"
+              onClick={atualizar}
+            >
               Atualizar
             </button>
           </div>
@@ -221,9 +257,14 @@ export default function Home() {
                   aria-pressed={oficinaId === oficina.id}
                 >
                   <h3>{oficina.titulo}</h3>
-                  <span className="data-oficina">{formatarData(oficina.data)}</span>
-                  <span className={`vagas ${oficina.vagas_disponiveis === 0 ? "esgotadas" : ""}`}>
-                    {oficina.vagas_disponiveis} de {oficina.total_vagas} vagas disponíveis
+                  <span className="data-oficina">
+                    {formatarData(oficina.data)}
+                  </span>
+                  <span
+                    className={`vagas ${oficina.vagas_disponiveis === 0 ? "esgotadas" : ""}`}
+                  >
+                    {oficina.vagas_disponiveis} de {oficina.total_vagas} vagas
+                    disponíveis
                   </span>
                 </button>
               ))}
@@ -241,7 +282,7 @@ export default function Home() {
             </p>
 
             <form onSubmit={realizarInscricao}>
-              <label htmlFor="nome">Nome completo</label>
+              <label htmlFor="nome">Nome completo do Aluno</label>
               <input
                 id="nome"
                 name="nome"
@@ -253,7 +294,7 @@ export default function Home() {
                 placeholder="Digite seu nome"
               />
 
-              <label htmlFor="matricula">Matrícula</label>
+              <label htmlFor="matricula">Matrícula completa</label>
               <input
                 id="matricula"
                 name="matricula"
@@ -268,19 +309,28 @@ export default function Home() {
               <button
                 className="botao botao-principal"
                 type="submit"
-                disabled={!oficinaAtual || oficinaAtual.vagas_disponiveis <= 0 || enviando}
+                disabled={
+                  !oficinaAtual ||
+                  oficinaAtual.vagas_disponiveis <= 0 ||
+                  enviando
+                }
               >
                 {enviando ? "Enviando..." : "Confirmar inscrição"}
               </button>
             </form>
 
             {mensagem && (
-              <p className={`mensagem ${tipoMensagem}`} role="status" aria-live="polite">
+              <p
+                className={`mensagem ${tipoMensagem}`}
+                role="status"
+                aria-live="polite"
+              >
                 {mensagem}
               </p>
             )}
             <p className="nota-regra">
-              A matrícula identifica uma única pessoa e pode ser usada em oficinas diferentes.
+              A matrícula identifica uma única pessoa e pode ser usada em
+              oficinas diferentes.
             </p>
           </section>
 
@@ -293,7 +343,9 @@ export default function Home() {
             </div>
 
             {!oficinaAtual ? (
-              <p className="vazio">Selecione uma oficina para ver as inscrições.</p>
+              <p className="vazio">
+                Selecione uma oficina para ver as inscrições.
+              </p>
             ) : inscricoes.length === 0 ? (
               <p className="vazio">Ainda não há inscritos nesta oficina.</p>
             ) : (

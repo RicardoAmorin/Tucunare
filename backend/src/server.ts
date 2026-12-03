@@ -9,7 +9,7 @@ app.use(express.json());
 class ApiError extends Error {
   constructor(
     public status: number,
-    message: string
+    message: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -53,7 +53,9 @@ app.get("/api/health", (_req, res) => {
 // Lista oficinas, inscrições realizadas e vagas restantes.
 app.get("/api/oficinas", (_req, res, next) => {
   try {
-    const oficinas = db.prepare(`
+    const oficinas = db
+      .prepare(
+        `
       SELECT
         o.id,
         o.titulo,
@@ -65,7 +67,9 @@ app.get("/api/oficinas", (_req, res, next) => {
       LEFT JOIN inscricoes i ON i.oficina_id = o.id
       GROUP BY o.id
       ORDER BY o.data, o.titulo
-    `).all() as OficinaRow[];
+    `,
+      )
+      .all() as OficinaRow[];
 
     res.json(oficinas);
   } catch (error) {
@@ -77,13 +81,17 @@ app.get("/api/oficinas", (_req, res, next) => {
 app.get("/api/oficinas/:id/inscricoes", (req, res, next) => {
   try {
     const oficinaId = validarId(req.params.id);
-    const oficina = db.prepare("SELECT id FROM oficinas WHERE id = ?").get(oficinaId);
+    const oficina = db
+      .prepare("SELECT id FROM oficinas WHERE id = ?")
+      .get(oficinaId);
 
     if (!oficina) {
       throw new ApiError(404, "Oficina não encontrada.");
     }
 
-    const inscricoes = db.prepare(`
+    const inscricoes = db
+      .prepare(
+        `
       SELECT
         i.id,
         i.oficina_id,
@@ -95,7 +103,9 @@ app.get("/api/oficinas/:id/inscricoes", (req, res, next) => {
       INNER JOIN participantes p ON p.id = i.participante_id
       WHERE i.oficina_id = ?
       ORDER BY p.nome COLLATE NOCASE
-    `).all(oficinaId) as InscricaoRow[];
+    `,
+      )
+      .all(oficinaId) as InscricaoRow[];
 
     res.json(inscricoes);
   } catch (error) {
@@ -108,9 +118,8 @@ app.post("/api/oficinas/:id/inscricoes", (req, res, next) => {
   try {
     const oficinaId = validarId(req.params.id);
     const nome = typeof req.body?.nome === "string" ? req.body.nome.trim() : "";
-    const matricula = typeof req.body?.matricula === "string"
-      ? req.body.matricula.trim()
-      : "";
+    const matricula =
+      typeof req.body?.matricula === "string" ? req.body.matricula.trim() : "";
 
     if (!nome || !matricula) {
       throw new ApiError(400, "Informe nome e matrícula.");
@@ -121,9 +130,13 @@ app.post("/api/oficinas/:id/inscricoes", (req, res, next) => {
     }
 
     const criarInscricao = db.transaction(() => {
-      const oficina = db.prepare(`
+      const oficina = db
+        .prepare(
+          `
         SELECT id, total_vagas FROM oficinas WHERE id = ?
-      `).get(oficinaId) as { id: number; total_vagas: number } | undefined;
+      `,
+        )
+        .get(oficinaId) as { id: number; total_vagas: number } | undefined;
 
       if (!oficina) {
         throw new ApiError(404, "Oficina não encontrada.");
@@ -134,47 +147,67 @@ app.post("/api/oficinas/:id/inscricoes", (req, res, next) => {
       `);
 
       let participante = buscarParticipante.get(matricula) as
-        { id: number; nome: string } | undefined;
+        | { id: number; nome: string }
+        | undefined;
 
-      if (participante && normalizarNome(participante.nome) !== normalizarNome(nome)) {
+      if (
+        participante &&
+        normalizarNome(participante.nome) !== normalizarNome(nome)
+      ) {
         throw new ApiError(
           409,
-          "Esta matrícula já pertence a outra pessoa. Confira o nome informado."
+          "Esta matrícula já pertence a outra pessoa. Confira o nome informado.",
         );
       }
 
       if (!participante) {
-        const resultado = db.prepare(`
+        const resultado = db
+          .prepare(
+            `
           INSERT INTO participantes (nome, matricula) VALUES (?, ?)
-        `).run(nome, matricula);
+        `,
+          )
+          .run(nome, matricula);
 
         participante = {
           id: Number(resultado.lastInsertRowid),
-          nome
+          nome,
         };
       }
 
-      const inscricaoExistente = db.prepare(`
+      const inscricaoExistente = db
+        .prepare(
+          `
         SELECT id FROM inscricoes
         WHERE oficina_id = ? AND participante_id = ?
-      `).get(oficinaId, participante.id);
+      `,
+        )
+        .get(oficinaId, participante.id);
 
       if (inscricaoExistente) {
-        throw new ApiError(409, "Esta pessoa já está inscrita nesta oficina.");
+        throw new ApiError(409, "Você já possui inscrição nesta oficina.");
       }
 
-      const contagem = db.prepare(`
+      const contagem = db
+        .prepare(
+          `
         SELECT COUNT(*) AS total FROM inscricoes WHERE oficina_id = ?
-      `).get(oficinaId) as { total: number };
+      `,
+        )
+        .get(oficinaId) as { total: number };
 
       if (contagem.total >= oficina.total_vagas) {
         throw new ApiError(409, "Não há vagas disponíveis nesta oficina.");
       }
 
-      const resultado = db.prepare(`
+      const resultado = db
+        .prepare(
+          `
         INSERT INTO inscricoes (oficina_id, participante_id)
         VALUES (?, ?)
-      `).run(oficinaId, participante.id);
+      `,
+        )
+        .run(oficinaId, participante.id);
 
       return Number(resultado.lastInsertRowid);
     });
@@ -182,7 +215,7 @@ app.post("/api/oficinas/:id/inscricoes", (req, res, next) => {
     const inscricaoId = criarInscricao.immediate();
     res.status(201).json({
       mensagem: "Inscrição realizada com sucesso.",
-      inscricaoId
+      inscricaoId,
     });
   } catch (error) {
     next(error);
@@ -193,14 +226,16 @@ app.post("/api/oficinas/:id/inscricoes", (req, res, next) => {
 app.delete("/api/inscricoes/:id", (req, res, next) => {
   try {
     const inscricaoId = validarId(req.params.id);
-    const resultado = db.prepare("DELETE FROM inscricoes WHERE id = ?").run(inscricaoId);
+    const resultado = db
+      .prepare("DELETE FROM inscricoes WHERE id = ?")
+      .run(inscricaoId);
 
     if (resultado.changes === 0) {
       throw new ApiError(404, "Inscrição não encontrada.");
     }
 
     res.json({
-      mensagem: "Inscrição cancelada. A vaga foi liberada."
+      mensagem: "Inscrição cancelada. A vaga foi liberada.",
     });
   } catch (error) {
     next(error);
